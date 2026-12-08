@@ -1,12 +1,11 @@
-// Auto-updater: compares package.json's version against the GitHub repo's
-// package.json (raw). Re-checks every 6 hours. Never downloads anything —
-// it only reports so the UI can show "run update.bat".
+// Auto-updater: compares package.json version against GitHub raw package.json.
+// Re-checks every 6 hours. Never downloads — only reports for UI banner.
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { appRoot } from './config.js'
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+const UPDATE_URL = 'https://raw.githubusercontent.com/bluerivernight/ai-ecosystem/main/package.json'
 
 export interface UpdateStatus {
   current: string
@@ -19,7 +18,7 @@ export interface UpdateStatus {
 
 function currentVersion(): string {
   try {
-    const pkg = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { version?: string }
+    const pkg = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as { version?: string }
     return String(pkg.version ?? '0.0.0')
   } catch { return '0.0.0' }
 }
@@ -39,52 +38,44 @@ export class Updater {
   private status: UpdateStatus
   private timer: ReturnType<typeof setInterval> | null = null
 
-  constructor(updateUrl: string) {
-    this.status = {
-      current: currentVersion(),
-      latest: null,
-      updateAvailable: false,
-      checkedAt: null,
-      error: null,
-      url: updateUrl || null
+  constructor() {
+    const current = currentVersion()
+    this.status = { current, latest: null, updateAvailable: false, checkedAt: null, error: null, url: UPDATE_URL }
+  }
+
+  async check(): Promise<void> {
+    try {
+      const res = await fetch(UPDATE_URL, { signal: AbortSignal.timeout(15000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const remote = (await res.json()) as { version?: string }
+      const latest = String(remote.version ?? '0.0.0')
+      this.status = {
+        current: this.status.current,
+        latest,
+        updateAvailable: isNewer(latest, this.status.current),
+        checkedAt: new Date().toISOString(),
+        error: null,
+        url: UPDATE_URL
+      }
+    } catch (e) {
+      this.status.error = e instanceof Error ? e.message : String(e)
+      this.status.checkedAt = new Date().toISOString()
     }
   }
 
   start(): void {
     void this.check()
-    this.timer = setInterval(() => { void this.check() }, CHECK_INTERVAL_MS)
-    this.timer.unref?.()
+    this.timer = setInterval(() => void this.check(), CHECK_INTERVAL_MS)
   }
 
   stop(): void {
-    if (this.timer) clearInterval(this.timer)
+    if (this.timer) {
+      clearInterval(this.timer)
+      this.timer = null
+    }
   }
 
   get(): UpdateStatus {
     return this.status
-  }
-
-  private async check(): Promise<void> {
-    if (!this.status.url) {
-      this.status.error = 'updateUrl is empty in config.json — updater disabled'
-      return
-    }
-    try {
-      const res = await fetch(this.status.url, { signal: AbortSignal.timeout(10_000) })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const pkg = await res.json() as { version?: string }
-      const latest = String(pkg.version ?? '')
-      if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error(`bad version in remote package.json: "${latest}"`)
-      this.status.latest = latest
-      this.status.updateAvailable = isNewer(latest, this.status.current)
-      this.status.checkedAt = new Date().toISOString()
-      this.status.error = null
-      if (this.status.updateAvailable) {
-        console.log(`[update] new version available: ${latest} (running ${this.status.current}) — run update.bat`)
-      }
-    } catch (e) {
-      // offline is normal — just remember the last good state
-      this.status.error = e instanceof Error ? e.message : String(e)
-    }
   }
 }

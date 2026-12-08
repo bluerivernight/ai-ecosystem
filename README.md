@@ -1,207 +1,142 @@
-# 🏢 AI Ecosystem — a pixel office full of tiny AI workers
+﻿# OblivionOS â€" Your 24/7 Local AI Agent Operating System
 
-A little 2D office you watch from above, Sims-style — the whole office is always
-on screen. Inside are AI agents that sit at desks, do **real work** (write files,
-search the web, run safe commands), remember what they did, and chat with each
-other. Everything runs **100% on your computer** — no cloud, no subscriptions,
-no API keys.
+## a) What This Is (One-Page Overview)
 
-**You talk to the 👑 Boss.** He knows everything about the office and delegates
-work to the workers — you never have to approach each agent one by one.
+**OblivionOS** is a pixel-art AI operating system that lives on your own computer and works for you 24/7 â€" completely free, with **zero paid APIs** and **zero cloud accounts**.
 
-Built to run 24/7 on a weak laptop (like a Surface Pro 6 with 8 GB RAM).
+When you open OblivionOS in your browser, you see the whole system from above (like *The Sims* meets a tactical ops HUD). You never walk around as a character and you never have to juggle five separate AI chats. Instead, you only talk to **one Boss**:
+
+- **Jarvis (The Boss / Director)** â€" sits at The Bridge. Jarvis knows everything happening across the system, remembers your previous projects, and turns your plain-English requests into real work.
+
+Under Jarvis is a **System Operator Team** of four specialist AIs who physically move to their stations, sit at their desks, show live status bubbles, and run real tools on files inside your safe `workspace/` folder:
+
+1. **Friday (Builder)** â€" writes code, scripts, and project files.
+2. **Edith (Librarian)** â€" reads files, searches notes, and writes clean summaries.
+3. **Karen (Clerk)** â€" creates checklists, plans, and updates `notes/system-log.md`.
+4. **Jocasta (Scout)** â€" audits your workspace, tests scripts safely, and checks your computer's free RAM.
+
+Because OblivionOS is built for older 8 GB RAM laptops (like a **Surface Pro 6** with integrated graphics), it uses **pure Canvas 2D** instead of heavy 3D/WebGL engines, saves state in **plain JSON files**, and runs local AI models **one at a time** through **Ollama**. If Ollama is turned off, OblivionOS still runs in **Local Rule Engine** mode so you can test real file work right away.
 
 ---
 
-## What you need before starting
+## b) Step-by-Step Installation Guide (No Jargon)
 
-| Thing | Why |
-|---|---|
-| **Node.js 20 or newer** | Runs the world. [nodejs.org](https://nodejs.org) → "LTS" version |
-| **Ollama** | Runs the AI model, also on your PC |
-| **Git** | So `update.bat` can fetch new versions later. [git-scm.com](https://git-scm.com) |
+You only need two free programs on your computer: **Node.js** and **Ollama**.
 
-**Working on a fresh laptop?** Clone with `git clone https://github.com/bluerivernight/ai-ecosystem.git` instead of copying the folder — that way updates work from day one. Then follow the steps below in order.
+1. **Install Node.js (Free)**
+   - Go to `https://nodejs.org` and click the big **LTS** download button.
+   - Run the installer and click **Next** until it finishes.
+2. **Install Ollama (Free Local AI Brain)**
+   - Go to `https://ollama.com` and download Ollama for Windows, Mac, or Linux.
+   - Open your terminal (on Windows: press the Windows key, type `cmd`, and press Enter).
+   - Type this command and press Enter to download a tiny, fast model that fits easily in 8 GB RAM:
+     ```bash
+     ollama pull qwen2.5:3b
+     ```
+     *(If your computer feels very tight on memory, use `ollama pull qwen2.5:1.5b` instead.)*
+3. **Open the OblivionOS Folder**
+   - Unzip or clone this folder onto your computer (for example, `Desktop/OblivionOS`).
+   - Open your terminal inside that folder.
+4. **Install OblivionOS's Packages**
+   - Type this once and wait ~20 seconds:
+     ```bash
+     npm install
+     ```
+5. **Start OblivionOS**
+   - Type:
+     ```bash
+     npm run dev
+     ```
+   - Open your web browser and go to **`http://localhost:3000`**.
+   - You will immediately see the system from above and **Jarvis** waiting on the right!
 
-## Setup (about 15 minutes, mostly waiting)
+---
 
-### Step 1 — Install Ollama
+## c) How to Start It 24/7 (Auto-Restart & Low Idle Power)
 
-1. Go to [ollama.com/download](https://ollama.com/download) and install it.
-   It starts itself in the background — you never have to look at it.
-2. Open a **new** Command Prompt (press Start, type `cmd`, press Enter) and type:
+OblivionOS runs inside **one tiny Node process** (~60â€“110 MB of RAM). You can **close your browser tab completely** â€" the system keeps running in the background with almost 0% CPU until you open `http://localhost:3000` again.
 
+### On Windows (Surface Pro 6 / Laptop)
+1. Double-click **`scripts/start.bat`**.
+2. Keep that small black window minimized (it runs the built-in **Watchdog**, which automatically restarts OblivionOS in 3 seconds if it ever crashes).
+3. In Windows Power Settings, set **Plugged in -> Sleep** to **Never** (you can let the screen turn off after 5 minutes to save electricity).
+
+### On Mac or Linux
+1. Run one command in the OblivionOS folder:
+   ```bash
+   chmod +x scripts/start.sh
+   ./scripts/start.sh --24-7
    ```
-   ollama pull qwen2.5:1.5b-instruct-q4_K_M
+2. To start OblivionOS automatically every time a Linux PC boots, copy `scripts/OblivionOS.service` to `/etc/systemd/system/OblivionOS.service`, edit your username/path, and run:
+   ```bash
+   sudo systemctl enable --now OblivionOS
    ```
 
-   This downloads the AI brain (~1 GB). Grab a snack. When it says "success", done.
+### Pure Headless Mode (Zero Screen Needed)
+```bash
+npm run headless
+```
 
-> 💡 This project also works with slightly bigger models if your PC can handle
-> them — see [Choosing a model](#choosing-a-model) at the bottom.
+---
 
-> 💡 **Can't pull the model (slow or failing internet)?** The office can sort
-> it out itself: start it anyway (Steps 2–4) — it auto-detects any AI model
-> already on your PC and asks nothing from the internet. And there's an
-> **"AI model" panel** in the office page: it lists every model Ollama has,
-> you click one to use it, or click **Install default model** and watch the
-> % progress live in the panel. If Ollama has *any* chat model installed
-> (even a different one), the office just uses it.
+## d) How to Use It Day-to-Day
 
-### Step 2 — Build the world
+1. **Watch from the God View**
+   - Drag the map to pan gently; scroll or use the `+` / `-` buttons to zoom.
+   - Click any agent or workshop to inspect their memory journal, assigned skills, relationships, and recent tool outputs.
+2. **Talk ONLY to Jarvis (The Boss)**
+   - Type any goal into the **Boss Command Desk** on the right, such as:
+     - *"Audit our workspace and check how much free RAM we have."*
+     - *"Summarize team-charter.md and create a daily checklist."*
+     - *"Build a small JavaScript script that counts words in our notes."*
+     - *"Give me a status update on the team."*
+   - Jarvis decides who should do what, sends them to their benches, watches them run real local tools, and reports back with clickable links to every file they created.
+3. **Check Real Files Anytime**
+   - Click **Workspace** in the top bar (or open the `workspace/` folder on your computer) to see every script, note, and ledger your team produced.
 
-1. Open a Command Prompt **in this folder** (easiest: click the folder's address
-   bar in File Explorer, type `cmd`, press Enter).
-2. Type:
+---
 
+## e) How to Add New Agents and Skills
+
+You can add both **inside the web app** (click **Skills** in the top bar) OR by editing simple files:
+
+### Add a New Skill (No Coding Required)
+1. Create a new Markdown file inside the `skills/` folder, e.g. `skills/study-coach.md`:
+   ```markdown
+   ---
+   id: study-coach
+   name: Study Coach
+   description: Turn notes in the workspace into short quiz flashcards.
+   preferredRoles: librarian, clerk
+   allowedTools: fs_list, fs_read, fs_write
+   ---
+   Read the requested note file, then write 5 clear Q&A flashcards into notes/flashcards.md.
    ```
-   npm install
-   ```
+2. Click **Reload Skills** in the **Skills** tab (or refresh) and assign it to any agent.
 
-   (one time only, downloads the code libraries)
-3. Then:
-
-   ```
-   npm run build
-   ```
-
-### Step 3 — Stop Windows from ruining the 24/7 part ⚠️
-
-This is the step everyone skips and then wonders why the office "stopped working"
-at 2 AM. **Windows puts laptops to sleep.** That kills everything.
-
-1. Settings → System → Power & battery
-2. Set **"Sleep"** to **Never** (while plugged in)
-3. Keep the laptop **plugged in**
-
-### Step 4 — Start it
-
-Double-click **`start.bat`**. A browser tab opens with the office.
-
-**"It works" looks like:** 5 little people in the office (Nova, Rex, Pixel, Byte
-and the gold 👑 Boss), event-log lines appearing on their own, and when you type
-a message to the Boss in the side panel, he replies in seconds and (if you asked
-for something to be done) agents walk to their desks and do it in under a minute
-(the first one can take ~20 s extra — the AI brain is loading). That's it.
+### Add a New Employee Agent
+1. Open the **Skills** tab -> **Recruit Team Member**.
+2. Choose a name, title, role, workshop station, and starter skills.
+3. Click **Add to Team** â€" they appear immediately on the system map and Jarvis can start delegating to them!
 
 ---
 
-## Updates (like a normal app)
+## f) Hardware Performance Notes & Recommended Ollama Models (8 GB RAM)
 
-The office checks for a new version on its own. When one exists you'll see an
-orange bar at the bottom of the page: **"New version available"**. Just:
+Designed and budgeted specifically for a **4-core / 8-thread CPU (1.6â€“3.4 GHz), 8 GB RAM total, integrated GPU**:
 
-1. Close the browser tab (so nothing is running).
-2. Double-click **`update.bat`** — it grabs the new version and rebuilds.
-3. Double-click `start.bat` again.
+| Component | Typical Idle RAM | Active Peak RAM | Why It Stays Fast |
+| :--- | :--- | :--- | :--- |
+| OblivionOS Server (Node + JSON) | ~65 MB | ~110 MB | Single process, no Docker, no heavy database server |
+| Browser Tab (Pure Canvas 2D) | ~35 MB | ~55 MB | Zero WebGL/Phaser overhead; throttles to 8 FPS when idle, 0 FPS when tab closed |
+| Ollama Local Model | 0 MB (auto-unloads after 5m) | 1.1 â€“ 2.2 GB | Serialized queue (`maxConcurrency = 1`) + `num_ctx: 2048` prevents memory swapping |
 
-Your files, settings and workspace are never touched by an update.
+### Best Local Models for 8 GB RAM
+1. **Ternary Bonsai 8B (1.58-bit GGUF, ~1.75 GB RAM)** â€” *Best intelligence-per-megabyte.* Uses true 1.58-bit ternary weights (`-1, 0, +1`) so an 8B brain fits effortlessly inside 8 GB RAM. Import its GGUF into Ollama via a Modelfile (`ollama create ternary-bonsai:8b -f Modelfile`) and pick it in OblivionOS's **Guide & Engine** tab.
+2. **`qwen2.5:1.5b` (~1.1 GB RAM)** â€” *Fastest on CPU-only laptops.* Great responses in seconds on a Surface Pro 6 with plenty of RAM left for everyday browsing.
+3. **`qwen2.5:3b` (~2.0 GB RAM)** â€” *Recommended everyday default.* Very reliable at planning delegations, writing short Node scripts, and summarizing workspace notes.
+4. **`llama3.2:3b` (~2.0 GB RAM)** â€” *Great conversational tone for Jarvis.* Smooth speed on 4-core CPUs when `num_ctx` is set to `2048`.
 
-## Something broke? Send me a log
-
-Double-click **`report-log.bat`**. It collects the crash reports and recent logs
-into one file — `data\report.zip` — and opens the folder with that file selected.
-Send that single file and it's fixable.
-
----
-
-## How to play
-
-- **No walking — it's a god-eye view.** The whole office is always visible, like The Sims.
-- **Message the Boss** in the side panel — he's the only one you talk to. Examples:
-  - *"What's everyone working on?"* — he answers from what he knows
-  - *"Please write a file with 5 startup ideas for a lemonade stand"* — he delegates to workers
-  - *"Research the best cheap keyboards and save a digest"* — delegation again
-- The Boss shows his reply as a speech bubble in the office, and workers walk to
-  their desks, think, and use real tools (read/write real files, search the real
-  web). Watch the bubbles and the event log.
-- Power-user bonus: **click an agent on the map** to open a direct task dialog for
-  that one agent (the Boss can't be given tasks — he gives them).
-- Agents also chat with each other and have passing thoughts on their own.
-  (They don't spam the AI — it only "thinks" at decision points, so idle CPU
-  stays near zero.)
-
-### What agents can actually do
-
-| Tool | What it does | Safety |
-|---|---|---|
-| `read_file` / `write_file` / `list_files` | Files in `data/workspace/` only | Can't touch anything outside that folder |
-| `run_shell` | Runs a few safe commands (`node`, `python`, `git`, `npm`, `dir`, `type`, `echo`) | Blocklist of dangerous characters + command whitelist |
-| `web_search` | Real web search via DuckDuckGo (free) | — |
-
-**Honest limits:** the default model is tiny (fits in 8 GB RAM). It writes
-useful small files and notes, not production code. For better quality, see
-[Choosing a model](#choosing-a-model).
-
----
-
-## Running it 24/7 (headless)
-
-The world runs with **no browser open** — the agents keep working in the
-background at near-zero CPU.
-
-1. Double-click **`start-headless.bat`** instead of `start.bat`.
-   You can still check on it by opening `http://localhost:8080` in any browser.
-
-2. (Recommended) Double-click **`install-watchdog.bat`** once — needs admin OK.
-   It adds a Windows Scheduled Task that checks every minute and **restarts the
-   world automatically if it ever crashes**. You can remove it later with
-   `remove-watchdog.bat`.
-
----
-
-## Adding your own agents
-
-Edit `config.json`? No — agents live in the database, but the 4 workers + the
-Boss are seeded on first run (and an older database gets the Boss added
-automatically). To add more, edit the `DEFAULT_AGENTS` list in `server/main.ts`
-before the first run, or ask your agents to do it for you later.
-
-## Adding your own skills
-
-Skills are **plain JSON files** in the `skills/` folder. See
-[`skills/README.md`](skills/README.md). Drop a file in, restart, done.
-They're just instruction cards — teenagers can write them.
-
----
-
-## Choosing a model
-
-The model is one line in `config.json`:
-
-| Model | Size | Best for |
-|---|---|---|
-| `qwen2.5:1.5b-instruct-q4_K_M` (default) | ~1.1 GB | 8 GB RAM machines. Good enough for notes & small files |
-| `qwen2.5:3b-instruct-q4_K_M` | ~1.9 GB | Noticeably smarter. Only if 8 GB machine feels stable |
-| `qwen2.5:0.5b-instruct-q4_K_M` | ~0.4 GB | Very weak PCs. Quality drops a lot |
-
-**Rule: only ONE model can be loaded at a time.** All agents share it and take
-turns. Never install two big ones and try to run both — the 8 GB machine will
-swap itself to death.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| Browser shows nothing / port in use | Another app has port 8080. Change `"port"` in `config.json` |
-| Model pull too slow or keeps failing | Don't pull — open the office page and use the **AI model panel**: pick any model already installed, or click **Install default model** and watch the % live. On next boot the office also auto-detects installed models by itself |
-| Agents never do tasks | Open `http://localhost:8080/health`. If `ollama: false` → start Ollama. If `modelLoaded: false` → use the AI model panel (or run the `ollama pull` command from Step 1) |
-| "Windows protected your PC" when double-clicking a .bat | Click **More info → Run anyway** (it's your own script, no internet code) |
-| First task takes 20+ seconds | Normal — the AI model loads into memory on first use. Later tasks are faster |
-| Build fails with red text | Run `npm install` first, then `npm run build` again |
-| Laptop slept and agents stopped | Do Step 3. Seriously. |
-
----
-
-## How it works (for the curious)
-
-One Node.js process does everything: serves the browser world, runs the agent
-simulation (movement, desks, pathfinding), executes agent tools in a sandbox,
-and stores everything in a local SQLite database. The pixel world is just a
-*view* — the agents actually live in a headless task runner, so the world can
-run 24/7 with or without anyone watching. The AI model runs in a separate
-process (Ollama) and agents queue for it one at a time — the Boss and the
-workers share the same one model slot.
-
-Full tech-decision record: [`council-report-2026-11-15.html`](council-report-2026-11-15.html)
-(an "LLM council" of 5 AI advisors debated and peer-reviewed this architecture).
+### Safety Guarantee
+- Agents **cannot** read or modify files outside the `./workspace/` folder.
+- Agents **cannot** run arbitrary shell commands; `shell_safe` only permits explicitly allowlisted, non-destructive checks (`system-info`, `node-version`, `line-count`, and running `.js` scripts inside `./workspace/`).

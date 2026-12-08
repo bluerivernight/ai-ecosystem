@@ -1,0 +1,6 @@
+﻿{
+  "name": "OblivionOS",
+  "description": "A dark modular AI agent ecosystem engineered for 24/7 operation on 8 GB RAM hardware, featuring a single Boss orchestrator powered by Gemini or local Ollama.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

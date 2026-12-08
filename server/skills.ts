@@ -1,67 +1,132 @@
-// Skills folder loader. Every file in skills/*.json is a SkillManifest.
-// A skill gives an agent extra instructions + a preferred tool list.
-// This manifest format is a deliberate open artifact (council: "marketplace seed").
+import fs from 'fs';
+import path from 'path';
+import type { AgentRole, SkillDefinition } from '../src/shared/types.ts';
+import { SKILLS_DIR } from './storage.ts';
 
-import { readdirSync, readFileSync } from 'node:fs'
-import path from 'node:path'
-import type { SkillManifest } from '../shared/types.js'
-import { SKILLS_DIR } from './config.js'
+const VALID_ROLES = new Set<AgentRole>(['boss', 'builder', 'librarian', 'clerk', 'scout', 'specialist']);
 
-export class SkillRegistry {
-  private skills: SkillManifest[] = []
+function parseSkillMarkdown(fileName: string, raw: string): SkillDefinition | null {
+  const fmMatch = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+  const fallbackId = fileName.replace(/\.md$/i, '').toLowerCase().replace(/[^a-z0-9-_]/g, '-');
 
-  load(): SkillManifest[] {
-    this.skills = []
-    try {
-      for (const f of readdirSync(SKILLS_DIR)) {
-        if (!f.endsWith('.json')) continue
-        try {
-          const raw = JSON.parse(readFileSync(path.join(SKILLS_DIR, f), 'utf8')) as SkillManifest
-          if (raw?.name && raw?.description && raw?.instructions) {
-            this.skills.push(raw)
-          } else {
-            console.error(`[skills] ${f} is missing name/description/instructions — skipped`)
-          }
-        } catch (e) {
-          console.error(`[skills] ${f} is not valid JSON — skipped (${String(e)})`)
-        }
-      }
-    } catch {
-      // skills folder missing entirely is fine
+  if (!fmMatch) {
+    return {
+      id: fallbackId,
+      name: fallbackId,
+      description: 'Custom local skill file.',
+      preferredRoles: ['specialist'],
+      allowedTools: ['fs_list', 'fs_read', 'fs_write'],
+      instructions: raw.trim(),
+      fileName
+    };
+  }
+
+  const headerLines = fmMatch[1].split('\n');
+  const meta: Record<string, string> = {};
+  for (const line of headerLines) {
+    const idx = line.indexOf(':');
+    if (idx > 0) {
+      const key = line.slice(0, idx).trim();
+      const val = line.slice(idx + 1).trim();
+      meta[key] = val;
     }
-    console.log(`[skills] loaded ${this.skills.length} skill(s)`)
-    return this.skills
   }
 
-  list(): SkillManifest[] {
-    return this.skills
+  const preferredRoles = (meta.preferredRoles || 'specialist')
+    .split(',')
+    .map((r) => r.trim().toLowerCase() as AgentRole)
+    .filter((r) => VALID_ROLES.has(r));
+
+  const allowedTools = (meta.allowedTools || 'fs_list, fs_read')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  return {
+    id: (meta.id || fallbackId).toLowerCase().replace(/[^a-z0-9-_]/g, '-'),
+    name: meta.name || fallbackId,
+    description: meta.description || 'Local guild skill.',
+    preferredRoles: preferredRoles.length > 0 ? preferredRoles : ['specialist'],
+    allowedTools,
+    instructions: fmMatch[2].trim(),
+    fileName
+  };
+}
+
+export function loadSkillsFromDisk(): SkillDefinition[] {
+  if (!fs.existsSync(SKILLS_DIR)) {
+    fs.mkdirSync(SKILLS_DIR, { recursive: true });
+  }
+  const files = fs
+    .readdirSync(SKILLS_DIR)
+    .filter((f) => f.endsWith('.md'))
+    .sort();
+
+  const skills: SkillDefinition[] = [];
+  for (const fileName of files) {
+    const resolved = path.resolve(SKILLS_DIR, fileName);
+    if (!resolved.startsWith(SKILLS_DIR + path.sep)) continue;
+    try {
+      const raw = fs.readFileSync(resolved, 'utf8');
+      const parsed = parseSkillMarkdown(fileName, raw);
+      if (parsed) skills.push(parsed);
+    } catch {
+      // Skip malformed skill file safely
+    }
+  }
+  return skills;
+}
+
+export function createSkillMarkdownFile(input: {
+  name: string;
+  description: string;
+  preferredRoles: AgentRole[];
+  allowedTools: string[];
+  instructions: string;
+}): SkillDefinition {
+  const slug = input.name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+
+  if (!slug) {
+    throw new Error('Skill name must contain letters or numbers.');
   }
 
-  /** Skills whose name/description/keywords match the task text. */
-  match(taskText: string, limit = 2): SkillManifest[] {
-    const words = taskText.toLowerCase()
-    const scored = this.skills
-      .map(s => {
-        const hay = `${s.name} ${s.description} ${(s.keywords ?? []).join(' ')}`.toLowerCase()
-        const score = words
-          .split(/\W+/)
-          .filter(w => w.length > 2 && hay.includes(w))
-          .length
-        return { s, score }
-      })
-      .filter(x => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-    return scored.slice(0, limit).map(x => x.s)
+  const fileName = `${slug}.md`;
+  const targetPath = path.resolve(SKILLS_DIR, fileName);
+  if (!targetPath.startsWith(SKILLS_DIR + path.sep)) {
+    throw new Error('Invalid skill file path.');
   }
 
-  /** Prompt text for a set of skills (compact — tiny context windows). */
-  promptText(skills: SkillManifest[]): string {
-    if (skills.length === 0) return ''
-    return (
-      '\nSKILLS you should follow for this task:\n' +
-      skills
-        .map(s => `### ${s.name}\n${s.instructions.slice(0, 600)}`)
-        .join('\n')
-    )
-  }
+  const roles = input.preferredRoles.filter((r) => VALID_ROLES.has(r));
+  const safeRoles = roles.length > 0 ? roles : (['specialist'] as AgentRole[]);
+  const safeTools = input.allowedTools
+    .map((t) => t.trim())
+    .filter((t) => /^[a-z_]+$/.test(t));
+
+  const content = `---
+id: ${slug}
+name: ${input.name.trim().slice(0, 60)}
+description: ${input.description.trim().slice(0, 200)}
+preferredRoles: ${safeRoles.join(', ')}
+allowedTools: ${(safeTools.length > 0 ? safeTools : ['fs_list', 'fs_read', 'fs_write']).join(', ')}
+---
+${input.instructions.trim().slice(0, 2000)}
+`;
+
+  fs.mkdirSync(SKILLS_DIR, { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+
+  return {
+    id: slug,
+    name: input.name.trim().slice(0, 60),
+    description: input.description.trim().slice(0, 200),
+    preferredRoles: safeRoles,
+    allowedTools: safeTools.length > 0 ? safeTools : ['fs_list', 'fs_read', 'fs_write'],
+    instructions: input.instructions.trim().slice(0, 2000),
+    fileName
+  };
 }

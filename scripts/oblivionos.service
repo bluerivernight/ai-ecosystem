@@ -1,0 +1,24 @@
+﻿# Copy this file to /etc/systemd/system/OblivionOS.service on Linux for automatic 24/7 boot startup
+# Replace YOUR_USERNAME and /path/to/OblivionOS before enabling.
+
+[Unit]
+Description=OblivionOS Local AI Agent Operating System
+After=network.target ollama.service
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/path/to/OblivionOS
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=OLLAMA_URL=http://127.0.0.1:11434
+Environment=OLLAMA_MODEL=qwen2.5:3b
+Environment=OblivionOS_NUM_CTX=2048
+Environment=OblivionOS_KEEP_ALIVE=5m
+ExecStart=/usr/bin/npx tsx server.ts
+Restart=always
+RestartSec=3
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
